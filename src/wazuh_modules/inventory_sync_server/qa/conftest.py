@@ -168,10 +168,9 @@ def indexer():
     yield client
 
 
-@pytest.fixture(scope="session")
-def server(indexer, tmp_path_factory):
+def _run_server(tmp_path_factory, name):
     """The real module pair booted by the testtool's --serve mode (see helpers/testtool.py)."""
-    workdir = tmp_path_factory.mktemp("server")
+    workdir = tmp_path_factory.mktemp(name)
 
     config = dict(CONFIG)
     # Override only the host, keeping whatever else config.json declares.
@@ -183,9 +182,25 @@ def server(indexer, tmp_path_factory):
     stop_server(process)
 
 
+@pytest.fixture(scope="session")
+def server(indexer, tmp_path_factory):
+    yield from _run_server(tmp_path_factory, "server")
+
+
+@pytest.fixture(scope="session")
+def second_server(indexer, tmp_path_factory):
+    """A second, independent instance on the same indexer: what a second manager node is to the indexer."""
+    yield from _run_server(tmp_path_factory, "second_server")
+
+
 @pytest.fixture()
 def client(server):
     return ServerClient(server["socket"])
+
+
+@pytest.fixture()
+def second_client(second_server):
+    return ServerClient(second_server["socket"])
 
 
 @pytest.fixture()
