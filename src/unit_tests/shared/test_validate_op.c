@@ -1414,7 +1414,9 @@ static int setup_local_defines(void **state)
           "agent.good_value=7\n"
           "agent.negative_value=-5\n"
           "agent.lone_minus=-\n"
-          "agent.inner_minus=1-2\n",
+          "agent.inner_minus=1-2\n"
+          "agent.word_value=64MiB\n"
+          "agent.huge_value=2147483648\n",
           fp);
     fclose(fp);
 
@@ -1487,6 +1489,38 @@ void getDefine_Int_default_inner_minus_exits(void **state)
     expect_string(__wrap__merror_exit, formatted_msg, "(2302): Invalid definition for agent.inner_minus: '1-2'.");
 
     expect_assert_failure(getDefine_Int_default("agent", "inner_minus", -20, 19, 0));
+}
+
+/* getDefine_Int_nonfatal() never exits: __wrap__merror_exit has no expectation here, so a call fails the test. */
+void getDefine_Int_nonfatal_present_value_is_read(void **state)
+{
+    (void)state;
+    int value = 99;
+
+    assert_int_equal(getDefine_Int_nonfatal("agent", "good_value", 0, 10, &value), 1);
+    assert_int_equal(value, 7);
+}
+
+void getDefine_Int_nonfatal_absent_key_is_reported(void **state)
+{
+    (void)state;
+    int value = 99;
+
+    assert_int_equal(getDefine_Int_nonfatal("agent", "never_written", 0, 10, &value), 0);
+    assert_int_equal(value, 99);
+}
+
+/* Empty, not an integer, too large for an int, or out of range: -1, value untouched, no exit. */
+void getDefine_Int_nonfatal_invalid_value_is_reported(void **state)
+{
+    (void)state;
+    int value = 99;
+
+    assert_int_equal(getDefine_Int_nonfatal("agent", "blank_value", 0, 10, &value), -1);
+    assert_int_equal(getDefine_Int_nonfatal("agent", "word_value", 0, 1073741824, &value), -1);
+    assert_int_equal(getDefine_Int_nonfatal("agent", "huge_value", 0, 1073741824, &value), -1);
+    assert_int_equal(getDefine_Int_nonfatal("agent", "good_value", 10, 20, &value), -1);
+    assert_int_equal(value, 99);
 }
 
 int main(void) {
@@ -1569,6 +1603,12 @@ int main(void) {
         cmocka_unit_test_setup_teardown(getDefine_Int_default_lone_minus_exits, setup_local_defines,
                                         teardown_local_defines),
         cmocka_unit_test_setup_teardown(getDefine_Int_default_inner_minus_exits, setup_local_defines,
+                                        teardown_local_defines),
+        cmocka_unit_test_setup_teardown(getDefine_Int_nonfatal_present_value_is_read, setup_local_defines,
+                                        teardown_local_defines),
+        cmocka_unit_test_setup_teardown(getDefine_Int_nonfatal_absent_key_is_reported, setup_local_defines,
+                                        teardown_local_defines),
+        cmocka_unit_test_setup_teardown(getDefine_Int_nonfatal_invalid_value_is_reported, setup_local_defines,
                                         teardown_local_defines),
     };
 
