@@ -27,6 +27,9 @@ include(${SRC_FOLDER}/unit_tests/wrappers/wazuh/shared/shared.cmake)
 list(APPEND os_maild_names "test_printtable")
 list(APPEND os_maild_flags "${DEBUG_OP_WRAPPERS}")
 
+list(APPEND os_maild_names "test_os_maild_client")
+list(APPEND os_maild_flags "-Wl,--wrap,Read_FileMon -Wl,--wrap,FreeAlertData ${DEBUG_OP_WRAPPERS}")
+
 list(LENGTH os_maild_names count)
 math(EXPR count "${count} - 1")
 foreach(counter RANGE ${count})
